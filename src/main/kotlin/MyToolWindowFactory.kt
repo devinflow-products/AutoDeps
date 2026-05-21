@@ -7,6 +7,9 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.event.DocumentEvent
+import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
@@ -325,6 +328,7 @@ class MyToolWindowFactory : ToolWindowFactory {
             refreshProjectSummary()
             startProjectStatusPolling()
             registerPomXmlChangeListener()
+            registerPomXmlDocumentListener()
         }
 
         fun getContent(): JBPanel<JBPanel<*>> = content
@@ -651,12 +655,26 @@ class MyToolWindowFactory : ToolWindowFactory {
                     override fun after(events: List<VFileEvent>) {
                         if (project.isDisposed) return
                         val pomChanged = events.any { event ->
-                            normalizePomPath(event.path).lowercase().endsWith("/pom.xml")
+                            isPomXmlPath(event.path)
                         }
                         if (!pomChanged) return
                         schedulePomXmlRefresh()
                     }
                 },
+            )
+        }
+
+        private fun registerPomXmlDocumentListener() {
+            EditorFactory.getInstance().eventMulticaster.addDocumentListener(
+                object : DocumentListener {
+                    override fun documentChanged(event: DocumentEvent) {
+                        if (project.isDisposed) return
+                        val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
+                        if (!isPomXmlPath(file.path)) return
+                        schedulePomXmlRefresh()
+                    }
+                },
+                project,
             )
         }
 
@@ -670,6 +688,7 @@ class MyToolWindowFactory : ToolWindowFactory {
 
         private fun refreshMavenAndUnresolvedImportsAfterPomChange() {
             if (project.isDisposed || !analyzeButton.isEnabled) return
+            saveUnsavedPomDocuments()
             val manager = MavenProjectsManager.getInstance(project)
             val classpathBaseline = currentClasspathModificationCount(project)
             requestMavenProjectRefresh(manager)
@@ -681,6 +700,22 @@ class MyToolWindowFactory : ToolWindowFactory {
                     updateStatus("Detected pom.xml changes. Maven refresh is still in progress; status will update automatically.")
                 }
             }
+        }
+
+        private fun saveUnsavedPomDocuments() {
+            ApplicationManager.getApplication().invokeAndWait(
+                {
+                    if (project.isDisposed) return@invokeAndWait
+                    val fileDocumentManager = FileDocumentManager.getInstance()
+                    fileDocumentManager.unsavedDocuments.forEach { document ->
+                        val file = fileDocumentManager.getFile(document) ?: return@forEach
+                        if (isPomXmlPath(file.path)) {
+                            fileDocumentManager.saveDocument(document)
+                        }
+                    }
+                },
+                ModalityState.defaultModalityState(),
+            )
         }
 
         private fun scheduleProjectStatusPolling(delayMs: Int = 2500) {
@@ -1264,22 +1299,25 @@ class MyToolWindowFactory : ToolWindowFactory {
                 updateStatus("Cannot update ${formatDependency(dependency)} because no pom.xml was found.")
                 return
             }
+            var shouldTriggerPomRefresh = false
             if (row.addedToPom) {
                 val removedCount = targetPomFiles.count { pomFile ->
                     removeDependencyFromPom(project, pomFile, dependency)
                 }
                 if (removedCount == 0) {
                     updateStatus("Dependency ${formatDependency(dependency)} was not found in target pom.xml files.")
-                    return
+                    shouldTriggerPomRefresh = true
+                } else {
+                    val declaredDependencyKeysByPom = readDeclaredDependencyKeysByPomFiles()
+                    row.addedToPom = isDependencyDeclaredInAllTargetPoms(dependency, row.targetPomPaths, declaredDependencyKeysByPom)
+                    row.stillUnresolved = true
+                    updateReportTableRow(model, rowIndex, row)
+                    latestAnalysisReport = AnalysisReport(rows.map { it.copy() }, report.downloadsOk)
+                    updateStatus(
+                        "Reverted ${formatDependency(dependency)} from $removedCount module pom.xml file(s) for ${row.unresolvedApis.size} import(s).",
+                    )
+                    shouldTriggerPomRefresh = true
                 }
-                val declaredDependencyKeysByPom = readDeclaredDependencyKeysByPomFiles()
-                row.addedToPom = isDependencyDeclaredInAllTargetPoms(dependency, row.targetPomPaths, declaredDependencyKeysByPom)
-                row.stillUnresolved = true
-                updateReportTableRow(model, rowIndex, row)
-                latestAnalysisReport = AnalysisReport(rows.map { it.copy() }, report.downloadsOk)
-                updateStatus(
-                    "Reverted ${formatDependency(dependency)} from $removedCount module pom.xml file(s) for ${row.unresolvedApis.size} import(s).",
-                )
             } else {
                 val addedCount = targetPomFiles.sumOf { pomFile ->
                     addDependenciesToPom(project, pomFile, setOf(dependency)).size
@@ -1291,15 +1329,19 @@ class MyToolWindowFactory : ToolWindowFactory {
                 row.addedToPom = isDependencyDeclaredInAllTargetPoms(dependency, row.targetPomPaths, declaredDependencyKeysByPom)
                 if (addedCount == 0 && !row.addedToPom) {
                     updateStatus("Dependency ${formatDependency(dependency)} could not be added to target pom.xml files.")
-                    return
+                    shouldTriggerPomRefresh = true
+                } else {
+                    row.stillUnresolved = false
+                    updateReportTableRow(model, rowIndex, row)
+                    latestAnalysisReport = AnalysisReport(rows.map { it.copy() }, report.downloadsOk)
+                    updateStatus(
+                        "Added ${formatDependency(dependency)} to ${targetPomFiles.size} module pom.xml file(s) for ${row.unresolvedApis.size} import(s).",
+                    )
+                    shouldTriggerPomRefresh = true
                 }
-                row.stillUnresolved = false
-                updateReportTableRow(model, rowIndex, row)
-                latestAnalysisReport = AnalysisReport(rows.map { it.copy() }, report.downloadsOk)
+            }
+            if (shouldTriggerPomRefresh) {
                 schedulePomXmlRefresh()
-                updateStatus(
-                    "Added ${formatDependency(dependency)} to ${targetPomFiles.size} module pom.xml file(s) for ${row.unresolvedApis.size} import(s).",
-                )
             }
         }
 
@@ -3620,6 +3662,9 @@ class MyToolWindowFactory : ToolWindowFactory {
         }
 
         private fun normalizePomPath(path: String): String = path.replace('\\', '/')
+
+        private fun isPomXmlPath(path: String): Boolean =
+            normalizePomPath(path).endsWith("/pom.xml", ignoreCase = true)
 
         private fun normalizeDependencyTags(dependenciesTag: XmlTag, factory: XmlElementFactory) {
             val childTags = listOf("groupId", "artifactId", "version", "scope")
