@@ -1,0 +1,7 @@
+[versions]
+junit = "4.13.2"
+poi = "5.2.5"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
