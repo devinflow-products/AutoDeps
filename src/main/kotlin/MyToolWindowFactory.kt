@@ -166,9 +166,9 @@ class MyToolWindowFactory : ToolWindowFactory {
                 "org.junit.jupiter" to ("org.junit.jupiter" to "junit-jupiter-api"),
                 "jakarta.xml.bind" to ("jakarta.xml.bind" to "jakarta.xml.bind-api"),
             )
-            private val PANEL_BACKGROUND = JBColor.namedColor("Panel.background", JBColor(0xF7F8FA, 0x2B2D30))
-            private val SECTION_BACKGROUND = JBColor.namedColor("Component.background", JBColor(0xFFFFFF, 0x313335))
-            private val BORDER_COLOR = JBColor.namedColor("Component.borderColor", JBColor(0xD9DCE3, 0x4C5052))
+            private val PANEL_BACKGROUND = JBColor.namedColor("Panel.background", UIUtil.getPanelBackground())
+            private val SECTION_BACKGROUND = JBColor.namedColor("Component.background", UIUtil.getPanelBackground())
+            private val BORDER_COLOR = JBColor.namedColor("Component.borderColor", JBColor.border())
             private val ACCENT_COLOR = JBColor.namedColor("Link.activeForeground", JBColor(0x2F6BFF, 0x7AA2FF))
             private val SUCCESS_COLOR = JBColor.namedColor("Actions.Green", JBColor(0x2E7D32, 0x73D880))
             private val ERROR_COLOR = JBColor.namedColor("Actions.Red", JBColor(0xC75450, 0xF28B82))
@@ -254,7 +254,7 @@ class MyToolWindowFactory : ToolWindowFactory {
                 font = font.deriveFont(Font.BOLD, font.size2D + 1f)
                 cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
                 isFocusable = true
-                // New UI / Darcula: filled primary action (reads as a real button, not a link).
+                // Theme-aware primary action for both light and dark IDE schemes.
                 putClientProperty("JButton.buttonType", "primary")
                 putClientProperty("Button.arc", true)
                 addActionListener { scanAndResolve() }
@@ -347,7 +347,7 @@ class MyToolWindowFactory : ToolWindowFactory {
             )
             val titles = JPanel(VerticalLayout(JBUI.scale(4))).apply { isOpaque = false }
             titles.add(
-                JBLabel("AutoDeps AI").apply {
+                JBLabel("AutoDeps").apply {
                     font = UIUtil.getLabelFont().deriveFont(Font.BOLD, UIUtil.getLabelFont().size2D - 1f)
                     foreground = ACCENT_COLOR
                 },

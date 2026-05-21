@@ -5,21 +5,107 @@
 
     <!-- Public plugin name should be written in Title Case.
      Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>Demo</name>
+    <name>AutoDeps (An Automatic Maven Dependency Resolver)</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://plugins.jetbrains.com/plugin/devinflow">Ravi Jaiswal</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Enter short description for your plugin here.<br>
-        <em>most HTML tags may be used</em>
+        <h2> Maven Dependency Resolver for IntelliJ IDEA | Fix Unresolved Imports Automatically</h2>
+
+<p>
+A powerful <b>IntelliJ IDEA plugin</b> that automatically detects <b>unresolved imports</b>
+and fixes missing <b>Maven dependencies</b> in real time. It eliminates manual steps like
+searching Maven repositories, updating <code>pom.xml</code>, and resolving build errors.
+</p>
+
+<p>
+Built for <b>Java developers</b> working with <b>Maven projects</b>, this plugin not only
+resolves dependencies but also provides a <b>unified visibility layer</b> and
+<b>intelligent resolution reporting</b> across your entire codebase.
+</p>
+
+<hr/>
+
+<h3> Core Features</h3>
+<ul>
+  <li> Detects <b>unresolved Java imports</b> instantly</li>
+  <li> Searches Maven Central for matching <b>dependencies and artifacts</b></li>
+  <li> Automatically updates <code>pom.xml</code> and syncs the project</li>
+  <li> Generates a <b>module-wise dependency resolution report</b></li>
+  <li> Provides <b>one-click revert/add actions</b> for each dependency</li>
+  <li> Supports <b>multi-module Maven projects</b> seamlessly</li>
+</ul>
+
+<hr/>
+
+<h3> Unified Dependency Insight</h3>
+<p>
+All unresolved dependencies are displayed in a <b>centralized overlay view</b>, mapping
+<b>affected classes to missing dependencies</b> in one place. This eliminates the need to
+hunt through files and helps developers quickly understand impact and resolution options.
+</p>
+
+<hr/>
+
+<h3> Use Cases</h3>
+<ul>
+  <li>Fixing <b>missing dependencies</b> in large Java Maven projects</li>
+  <li><b>Enterprise applications</b> with multiple modules</li>
+  <li><b>Onboarding developers</b> into complex repositories</li>
+  <li><b>Legacy migration</b> and dependency cleanup</li>
+</ul>
+
+<hr/>
+
+<h3> Why This Plugin?</h3>
+<p>
+Beyond just fixing imports, this plugin gives you <b>control and transparency</b>.
+With a structured resolution report, centralized visibility, and reversible actions,
+you can confidently manage dependencies without breaking your build.
+</p>
+
+<hr/>
+
+<h3> Supported Platforms</h3>
+<p>
+This plugin runs on <b>desktop IntelliJ IDEA</b> on:
+</p>
+<ul>
+  <li><b>Windows</b></li>
+  <li><b>macOS</b> (including MacBook)</li>
+  <li><b>Linux</b></li>
+</ul>
+<p>
+It is <b>not</b> available on <b>iOS</b> or <b>iPadOS</b> (iPhone/iPad). IntelliJ IDEA and JetBrains Marketplace plugins require a desktop operating system.
+</p>
+
+<h3> Supported IntelliJ IDEA Versions</h3>
+<p>
+Requires <b>IntelliJ IDEA 2025.3</b> or newer (including future releases such as 2026.1 and later).
+Install from JetBrains Marketplace only in a compatible IDE version.
+</p>
+<ul>
+  <li><b>Minimum:</b> IntelliJ IDEA 2025.3</li>
+  <li><b>Supported onward:</b> all newer IntelliJ IDEA releases on the same platform branch and future major versions unless noted otherwise in release notes</li>
+</ul>
+
+<hr/>
+
+<h3> Keywords</h3>
+<p>
+Maven dependency resolver, IntelliJ plugin, unresolved imports, Java build errors,
+pom.xml automation, dependency report, Maven Central search, multi-module Maven,
+IntelliJ IDEA Maven plugin, dependency management tool
+</p>
         ]]></description>
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
-    <idea-version since-build="233"/>
+    <idea-version since-build="253"/>
+    <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.java</depends>
     <depends>org.jetbrains.kotlin</depends>
     <depends>org.jetbrains.idea.maven</depends>

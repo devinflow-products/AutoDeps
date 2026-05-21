@@ -1,12 +1,16 @@
 <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M32.0845 7.94025V4H24.0203V7.9896H16.029V4H7.91553V7.94025H4V36H16.0044V32.0045C16.0058 30.9457 16.4274 29.9308 17.1766 29.1826C17.9258 28.4345 18.9412 28.0143 20 28.0143C21.0588 28.0143 22.0743 28.4345 22.8234 29.1826C23.5726 29.9308 23.9942 30.9457 23.9956 32.0045V36H36V7.94025H32.0845Z"
-          fill="url(#paint0_linear)"/>
-    <defs>
-        <linearGradient id="paint0_linear" x1="2.94192" y1="4.89955" x2="37.7772" y2="39.7345"
-                        gradientUnits="userSpaceOnUse">
-            <stop offset="0.15937" stop-color="#3BEA62"/>
-            <stop offset="0.5404" stop-color="#3C99CC"/>
-            <stop offset="0.93739" stop-color="#6B57FF"/>
-        </linearGradient>
-    </defs>
+    <!-- POM document -->
+    <rect x="5" y="9" width="13" height="17" rx="2" fill="#2563EB"/>
+    <line x1="8" y1="14" x2="15" y2="14" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="8" y1="17.5" x2="14" y2="17.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="8" y1="21" x2="15" y2="21" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Resolution arrow -->
+    <path d="M19 17.5H23.5L22 15L26 19L22 23L23.5 20.5H19V17.5Z" fill="#059669"/>
+    <!-- Maven dependency cube -->
+    <path d="M26 24L33 20.5V27.5L26 31V24Z" fill="#4F46E5"/>
+    <path d="M26 24L33 27.5L26 31L19 27.5V20.5L26 24Z" fill="#6366F1"/>
+    <path d="M26 17L33 20.5L26 24L19 20.5V13.5L26 17Z" fill="#4338CA"/>
+    <!-- Resolved check badge -->
+    <circle cx="31" cy="11" r="5" fill="#059669"/>
+    <path d="M28.6 11L30.2 12.6L33.2 9.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
