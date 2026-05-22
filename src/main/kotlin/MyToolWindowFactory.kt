@@ -17,7 +17,6 @@ import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.module.Module
-import com.intellij.openapi.startup.StartupManager
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
@@ -112,21 +111,16 @@ class MyToolWindowFactory : ToolWindowFactory {
     override fun shouldBeAvailable(project: Project) = true
 
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
-        // ContentFactory / UI must not run before COMPONENTS_LOADED (can happen during early project restore).
-        StartupManager.getInstance(project).runAfterOpened {
-            ApplicationManager.getApplication().invokeLater(
-                {
-                    if (project.isDisposed) return@invokeLater
-                    try {
-                        val myToolWindow = MyToolWindow(project)
-                        val content = ContentFactory.getInstance().createContent(myToolWindow.getContent(), null, false)
-                        toolWindow.contentManager.addContent(content)
-                    } catch (t: Throwable) {
-                        log.error("Failed to initialize Demo tool window", t)
-                    }
-                },
-                ModalityState.defaultModalityState(),
-            )
+        // Defer UI until the project is initialized (can happen during early project restore).
+        DumbService.getInstance(project).runWhenSmart {
+            if (project.isDisposed) return@runWhenSmart
+            try {
+                val myToolWindow = MyToolWindow(project)
+                val content = ContentFactory.getInstance().createContent(myToolWindow.getContent(), null, false)
+                toolWindow.contentManager.addContent(content)
+            } catch (t: Throwable) {
+                log.error("Failed to initialize Demo tool window", t)
+            }
         }
     }
 
@@ -143,6 +137,8 @@ class MyToolWindowFactory : ToolWindowFactory {
             private const val TOTAL_ANALYSIS_STEPS = 6
             private const val SEARCH_PROGRESS_STATUS_INTERVAL = 5
             private const val PROJECT_STATUS_TITLE = "Project Status"
+            private const val NO_MATCHING_DEPENDENCY_RECOMMENDATION =
+                "Consider adding the correct API with the right package structure; verify the import path and class name match the library you intend to use."
             private const val MAVEN_CENTRAL_SOLR_BASE = "https://search.maven.org/solrsearch/select"
             private const val MAVEN_CENTRAL_METADATA_BASE = "https://repo1.maven.org/maven2"
             private const val SOLR_CONNECT_TIMEOUT_MS = 30_000
@@ -614,13 +610,18 @@ class MyToolWindowFactory : ToolWindowFactory {
             val rows = unresolvedImportNames.map { unresolvedApi ->
                 val dependency = importToDependency[unresolvedApi]
                 val targetPomPaths = importToPomPaths[unresolvedApi].orEmpty().sorted()
+                val recommendations = recommendationsByImport[unresolvedApi].orEmpty()
                 ResolutionReportRow(
                     unresolvedApi = unresolvedApi,
                     targetPomPaths = targetPomPaths,
                     dependency = dependency,
                     addedToPom = dependency?.let { isDependencyDeclaredInAllTargetPoms(it, targetPomPaths, declaredDependencyKeysByPom) } == true,
                     stillUnresolved = unresolvedApi in remainingUnresolvedImports,
-                    recommendations = recommendationsByImport[unresolvedApi].orEmpty(),
+                    recommendations = if (dependency == null) {
+                        listOf(NO_MATCHING_DEPENDENCY_RECOMMENDATION) + recommendations
+                    } else {
+                        recommendations
+                    },
                 )
             }
             return groupedReportRows(rows)

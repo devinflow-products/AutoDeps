@@ -14,14 +14,10 @@ import java.util.zip.ZipFile
 object LocalMavenRepositoryResolver {
 
     fun resolveRepositoryRoot(project: Project): File {
-        val configured = try {
-            MavenProjectsManager.getInstance(project).generalSettings.localRepository?.trim()
+        return try {
+            MavenProjectsManager.getInstance(project).repositoryPath.toFile()
         } catch (_: Throwable) {
-            null
-        }
-        return when {
-            !configured.isNullOrEmpty() -> File(configured)
-            else -> File(System.getProperty("user.home"), ".m2${File.separator}repository")
+            File(System.getProperty("user.home"), ".m2${File.separator}repository")
         }
     }
 
